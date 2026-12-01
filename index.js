@@ -65,6 +65,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const barra = document.getElementById('barra-progresso');
   const header = document.querySelector('.header');
   const menuMobile = document.getElementById('menu-mobile');
+  const btnVoltarTopo = document.getElementById('btn-voltar-topo');
 
   function atualizarScrollUI() {
     const scrollTop = window.scrollY || 0;
@@ -76,6 +77,15 @@ document.addEventListener('DOMContentLoaded', function () {
       const pct = maxScroll > 0 ? Math.min(100, (scrollTop / maxScroll) * 100) : 0;
       barra.style.width = `${pct.toFixed(1)}%`;
     }
+    if (btnVoltarTopo) {
+      btnVoltarTopo.classList.toggle('visivel', scrollTop > 360);
+    }
+  }
+
+  if (btnVoltarTopo) {
+    btnVoltarTopo.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
   }
 
   window.addEventListener('scroll', atualizarScrollUI, { passive: true });
@@ -244,9 +254,18 @@ document.addEventListener('DOMContentLoaded', function () {
   const modal = document.getElementById('modal-imagem');
   const modalImg = document.getElementById('modal-imagem-img');
   const modalLegenda = document.getElementById('modal-imagem-legenda');
+  const modalContador = document.getElementById('modal-imagem-contador');
   const btnFechar = document.getElementById('modal-imagem-fechar');
+  const btnAnterior = document.getElementById('modal-imagem-anterior');
+  const btnProxima = document.getElementById('modal-imagem-proxima');
 
-  function abrirModal(img) {
+  const imagensGaleria = Array.from(document.querySelectorAll('.hero-img img, .foto img'));
+  let indiceAtual = 0;
+
+  function mostrarImagem(indice) {
+    if (!imagensGaleria.length) return;
+    indiceAtual = (indice + imagensGaleria.length) % imagensGaleria.length;
+    const img = imagensGaleria[indiceAtual];
     const figure = img.closest('figure');
     const figcaption = figure ? figure.querySelector('figcaption') : null;
     const texto = figcaption ? figcaption.textContent.trim() : (img.alt || '');
@@ -255,7 +274,14 @@ document.addEventListener('DOMContentLoaded', function () {
     modalImg.alt = img.alt || '';
     modalLegenda.textContent = texto;
     modalLegenda.style.display = texto ? 'block' : 'none';
+    if (modalContador) {
+      modalContador.textContent = `${indiceAtual + 1} / ${imagensGaleria.length}`;
+    }
+  }
 
+  function abrirModal(img) {
+    const idx = imagensGaleria.indexOf(img);
+    mostrarImagem(idx >= 0 ? idx : 0);
     modal.classList.add('aberto');
     document.body.style.overflow = 'hidden';
   }
@@ -283,6 +309,20 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  if (btnAnterior) {
+    btnAnterior.addEventListener('click', function (e) {
+      e.stopPropagation();
+      mostrarImagem(indiceAtual - 1);
+    });
+  }
+
+  if (btnProxima) {
+    btnProxima.addEventListener('click', function (e) {
+      e.stopPropagation();
+      mostrarImagem(indiceAtual + 1);
+    });
+  }
+
   btnFechar.addEventListener('click', fecharModal);
 
   modal.addEventListener('click', function (e) {
@@ -292,8 +332,13 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal.classList.contains('aberto')) {
+    if (!modal.classList.contains('aberto')) return;
+    if (e.key === 'Escape') {
       fecharModal();
+    } else if (e.key === 'ArrowLeft') {
+      mostrarImagem(indiceAtual - 1);
+    } else if (e.key === 'ArrowRight') {
+      mostrarImagem(indiceAtual + 1);
     }
   });
 });
